@@ -14,7 +14,7 @@ DEAD_TIME_S = 5 # Seconds
 clients = {}
 pending_operations = defaultdict(Queue)
 
-app = FastAPI(title="Fileshare Garden Backend API", version="0.0.1")
+app = FastAPI(title="Sky-Share Backend API", version="0.0.1")
 
 def prune_dead_clients():
     to_prune = []

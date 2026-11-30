@@ -1,4 +1,4 @@
-# fileshare-garden
+# sky-share
 
 ## Testing instructions
 
