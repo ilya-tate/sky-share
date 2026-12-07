@@ -14,10 +14,81 @@ let maxPage = 0;
 const getClientId = (): ClientId =>
   document.getElementById("user-id")?.textContent ?? "";
 
+interface Puff {
+  side: "top" | "bottom";
+  left: number; // % of the cloud's width
+  size: number; // % of the cloud's width
+}
+
+// Turns a device ID into a number to seed the random numbers with
+const hashId = (id: string): number => {
+  let hash = 0;
+  for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) % 2 ** 32;
+  return hash;
+};
+
+// Random numbers from 0 to 1 that come out the same every time for the same seed
+// (a linear congruential generator)
+const seededRandom = (seed: number): (() => number) => () => {
+  seed = (seed * 1664525 + 1013904223) % 2 ** 32;
+  return seed / 2 ** 32;
+};
+
+const clamp = (value: number, min: number, max: number): number =>
+  Math.min(Math.max(value, min), max);
+
+// A cloud's puffs, worked out from its device ID so a device always has the same
+// shape: usually 3 on top (sometimes 2), and 1 on the bottom
+const cloudPuffs = (deviceId: ClientId): Puff[] => {
+  const random = seededRandom(hashId(deviceId));
+  const between = (min: number, max: number): number =>
+    min + random() * (max - min);
+
+  // Puff i of count goes in the i-th of count equal slots across the cloud,
+  // nudged a little, so the puffs on a side spread out instead of bunching up
+  const puffInSlot = (
+    side: Puff["side"],
+    i: number,
+    count: number,
+    size: number,
+  ): Puff => {
+    const center = 5 + (90 * (i + 0.5)) / count + between(-5, 5);
+    return { side, left: clamp(center - size / 2, 5, 95 - size), size };
+  };
+
+  // The biggest puff on top is in the middle
+  const topCount = random() < 0.75 ? 3 : 2;
+  const top = Array.from({ length: topCount }, (_, i): Puff => {
+    let size: number;
+    if (topCount === 2) {
+      size = between(47, 50); // bigger, so two puffs still meet in the middle
+    } else if (i === 1) {
+      size = between(46, 50);
+    } else {
+      size = between(35, 42);
+    }
+    return puffInSlot("top", i, topCount, size);
+  });
+
+  // One wide, shallow puff underneath (it's an oval, see style.css), so the
+  // bottom stays fairly flat like a real cloud's
+  const bottom = puffInSlot("bottom", 0, 1, between(60, 80));
+
+  return [...top, bottom];
+};
+
 // A clickable node for one device, labelled with its ID
 const createDeviceNode = (deviceId: ClientId): HTMLDivElement => {
   const deviceNode = document.createElement("div");
   deviceNode.className = "device-node";
+
+  for (const puff of cloudPuffs(deviceId)) {
+    const puffElement = document.createElement("span");
+    puffElement.className = `puff puff-${puff.side}`;
+    puffElement.style.left = `${puff.left}%`;
+    puffElement.style.width = `${puff.size}%`;
+    deviceNode.appendChild(puffElement);
+  }
 
   const label = document.createElement("p");
   label.textContent = deviceId;
