@@ -35,13 +35,15 @@
   --cloud-hover: var(--nord10);
   --hover: var(--nord10); /* button text on hover */
   --sun: var(--nord13); /* the sun, and the bolt on hover */
-  /* header tab and bolt: the buttons' colour as it looks at their 0.85 opacity */
+  /* header tab, user id and bolt: the buttons' color as it looks at their 0.85 opacity,
+     in either theme since it's worked out from that theme's --main-alt and --main */
   --header: color-mix(in srgb, var(--main-alt) 85%, var(--main));
   /* the dark header color again, kept for the moon in the light theme */
   --night: color-mix(in srgb, var(--nord2) 85%, var(--nord0));
   --crater: var(--nord0);
 
   --gap: clamp(1.5rem, 5vw, 4.5rem);
+  --pages-height: 2.25rem;
 }
 
 /* Light theme, toggled by clicking the bolt (see theme.ts) */
@@ -100,7 +102,10 @@ main {
   justify-content: space-evenly;
   min-height: 0;
   margin: 1rem 4.5rem 0;
-  padding: 4rem var(--gap) 5rem; /* the top padding leaves room for the bolt */
+  /* The top padding leaves room for the bolt. The bottom padding is the page count's
+     height, so the space below the search bar ends at the page count, the same as
+     the space above it starts at the devices */
+  padding: 4rem var(--gap) var(--pages-height);
   border: 1px solid var(--border);
   border-bottom: none;
   border-radius: 3rem 3rem 0 0;
@@ -300,7 +305,9 @@ main:has(#popup:not([hidden])) #devices {
 
 #pages {
   align-self: flex-end;
-  padding: 0.5rem 1.5rem;
+  height: var(--pages-height);
+  padding: 0 1.5rem;
+  line-height: var(--pages-height); /* centers the text vertically */
   border-radius: 1rem 1rem 0 0;
 }
 
