@@ -1,13 +1,58 @@
+/* Nord palette: https://www.nordtheme.com/docs/colors-and-palettes */
 :root {
-  --main: #282a36;
-  --main-alt: #44475a;
-  --white: #f8f8f2;
-  --blue: #6272a4;
-  --green: #50fa7b;
-  --pink: #ff79c6;
-  --purple: #bd93f9;
+  /* Polar Night: dark greys */
+  --nord0: #2e3440;
+  --nord1: #3b4252;
+  --nord2: #434c5e;
+  --nord3: #4c566a;
+
+  /* Snow Storm: off-whites */
+  --nord4: #d8dee9;
+  --nord5: #e5e9f0;
+  --nord6: #eceff4;
+
+  /* Frost: blues */
+  --nord7: #8fbcbb;
+  --nord8: #88c0d0;
+  --nord9: #81a1c1;
+  --nord10: #5e81ac;
+
+  /* Aurora: red, orange, yellow, green, purple */
+  --nord11: #bf616a;
+  --nord12: #d08770;
+  --nord13: #ebcb8b;
+  --nord14: #a3be8c;
+  --nord15: #b48ead;
+}
+
+/* Dark theme (the default) */
+:root {
+  --main: var(--nord0); /* page */
+  --main-alt: var(--nord2); /* buttons */
+  --text: var(--nord4);
+  --border: var(--nord9);
+  --cloud: var(--nord9); /* devices and popup */
+  --cloud-hover: var(--nord10);
+  --hover: var(--nord10); /* button text on hover */
+  --sun: var(--nord13); /* the sun, and the bolt on hover */
+  /* header tab and bolt: the buttons' colour as it looks at their 0.85 opacity */
+  --header: color-mix(in srgb, var(--main-alt) 85%, var(--main));
+  /* the dark header color again, kept for the moon in the light theme */
+  --night: color-mix(in srgb, var(--nord2) 85%, var(--nord0));
+  --crater: var(--nord0);
 
   --gap: clamp(1.5rem, 5vw, 4.5rem);
+}
+
+/* Light theme, toggled by clicking the bolt (see theme.ts) */
+:root[data-theme="light"] {
+  --main: var(--nord9);
+  --main-alt: var(--nord4);
+  --text: var(--nord0);
+  --border: var(--nord10);
+  --cloud: var(--nord6);
+  --cloud-hover: var(--nord4);
+  --header: var(--cloud);
 }
 
 body {
@@ -19,15 +64,14 @@ body {
   background-color: var(--main);
 }
 
-/* The header, arrows, page count, search and popup close button share the same look */
-header h1,
+/* The arrows, page count, search and popup close button share the same look */
 .arrow-btn,
 #pages,
 #search input,
 #search button,
 #popup-close {
   font-weight: bold;
-  color: var(--white);
+  color: var(--text);
   background-color: var(--main-alt);
   opacity: 0.85;
 }
@@ -40,10 +84,14 @@ header h1 {
   display: inline-block;
   margin: 0;
   padding: 0.5rem 1.5rem;
+  font-weight: bold;
+  color: var(--text);
   border-radius: 0 0 1rem 1rem;
+  background-color: var(--header);
 }
 
 main {
+  position: relative; /* for the bolt */
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -52,18 +100,97 @@ main {
   justify-content: space-evenly;
   min-height: 0;
   margin: 1rem 4.5rem 0;
-  padding: 0 var(--gap) 5rem;
-  border: 1px solid var(--blue);
+  padding: 4rem var(--gap) 5rem; /* the top padding leaves room for the bolt */
+  border: 1px solid var(--border);
   border-bottom: none;
   border-radius: 3rem 3rem 0 0;
 }
 
+/* The bolt and sun hang from the header tab, through main's top border */
+.theme-button {
+  position: absolute;
+  top: calc(-1rem - 1px); /* up through main's top margin and border */
+  left: 50%;
+  padding: 0;
+  border: none;
+  background: none;
+  translate: -50%;
+  cursor: pointer;
+  pointer-events: none; /* only the shape itself reacts to the mouse, not the empty box around it */
+  /* A background-colored outline that cuts a gap in main's border either side of the shape */
+  stroke: var(--main);
+  stroke-width: 10px;
+  paint-order: stroke; /* outline under the fill, so the shape keeps its size */
+}
+
+.theme-button svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.theme-button :is(polygon, path, circle) {
+  pointer-events: visibleFill;
+}
+
+/* Only the button for the other theme shows */
+#sun,
+:root[data-theme="light"] #bolt {
+  display: none;
+}
+
+:root[data-theme="light"] #sun {
+  display: block;
+}
+
+/* The svgs use the same scale: 32 units to 2.5rem */
+#bolt {
+  width: 2.5rem;
+  height: 5rem;
+  fill: var(--header);
+}
+
+#sun {
+  width: 3.75rem;
+  height: 2.1875rem;
+  fill: var(--sun);
+}
+
+#sun .craters {
+  display: none;
+  fill: var(--crater);
+  stroke: none;
+}
+
+#bolt:active {
+  fill: var(--sun);
+}
+
+/* Pressing or hovering the sun turns it into the moon */
+#sun:active {
+  fill: var(--night);
+}
+
+#sun:active .craters {
+  display: inline;
+}
+
+/* A box like the header tab, rounded on all sides since it isn't attached to anything */
 #user-id {
+  align-self: center; /* stays a box on phones, where main stretches its children */
   margin-bottom: 1rem; /* matches main's top margin, so the id sits halfway */
+  padding: 0.5rem 1.5rem;
   font-size: 2rem;
-  color: var(--white);
+  color: var(--text);
   text-align: center;
   font-weight: bold;
+  border-radius: 1rem;
+  background-color: var(--header);
+}
+
+/* No empty box while the id is loading */
+#user-id:empty {
+  visibility: hidden;
 }
 
 /* The popup is placed over this, so it covers exactly the devices */
@@ -88,10 +215,10 @@ main {
   place-content: center;
   gap: 1rem;
   padding: 1rem;
-  color: var(--white);
+  color: var(--text);
   text-align: center;
   border-radius: 1rem;
-  background-color: var(--purple);
+  background-color: var(--cloud);
 }
 
 #popup[hidden] {
@@ -129,18 +256,18 @@ main:has(#popup:not([hidden])) #devices {
   aspect-ratio: 1;
   padding: 1rem;
   border-radius: 50%;
-  background-color: var(--purple);
+  background-color: var(--cloud);
   cursor: pointer;
 }
 
 .device:hover {
-  background-color: var(--pink);
+  background-color: var(--cloud-hover);
 }
 
 .device p {
   margin: 0.25rem 0;
   font-weight: bold;
-  color: var(--white);
+  color: var(--text);
 }
 
 #arrows {
@@ -199,7 +326,7 @@ main:has(#popup:not([hidden])) #devices {
 }
 
 #search input::placeholder {
-  color: var(--white);
+  color: var(--text);
   opacity: 0.5;
 }
 
@@ -213,7 +340,19 @@ main:has(#popup:not([hidden])) #devices {
   .arrow-btn:hover,
   #search button:hover,
   #popup-close:hover {
-    color: var(--green);
+    color: var(--hover);
+  }
+
+  #bolt:hover {
+    fill: var(--sun);
+  }
+
+  #sun:hover {
+    fill: var(--night);
+  }
+
+  #sun:hover .craters {
+    display: inline;
   }
 }
 
@@ -231,13 +370,18 @@ main:has(#popup:not([hidden])) #devices {
   header {
     position: sticky;
     top: 0;
+    z-index: 1; /* the bolt scrolls under it */
   }
 
   main {
     align-items: stretch; /* full width */
     margin-inline: var(--gap);
-    padding: 0 0 5rem;
+    padding: 4rem 0 5rem;
     border: none;
+  }
+
+  .theme-button {
+    top: -1rem; /* no border to go through here */
   }
 
   #devices {
@@ -285,7 +429,7 @@ main:has(#popup:not([hidden])) #devices {
   }
 
   #arrows .arrow-btn:active {
-    color: var(--green);
+    color: var(--hover);
     transform: scale(0.9);
   }
 }

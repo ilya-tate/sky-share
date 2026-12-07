@@ -3,6 +3,7 @@ import {
   updateList as updateDeviceListUi,
 } from "./devices.js";
 import { init as initPopup } from "./popup.js";
+import { init as initTheme } from "./theme.js";
 import { api } from "./api.js";
 
 const REFRESH_INTERVAL_MS = 1000;
@@ -39,6 +40,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   initPopup();
+  initTheme();
   await assignId();
   await initDeviceList();
   refreshLoop();

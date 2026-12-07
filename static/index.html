@@ -13,6 +13,26 @@
     </header>
 
     <main>
+      <!-- Theme buttons: the bolt shows in the dark theme, the sun in the light.
+           Their tops start above the viewBox, so their outlines are cut off and don't eat into the header -->
+      <button id="bolt" class="theme-button" aria-label="Switch to light theme">
+        <svg viewBox="0 0 32 64" aria-hidden="true">
+          <polygon points="9.2,-10 26.5,-10 18,24 28,24 10,64 14,34 4,34" />
+        </svg>
+      </button>
+
+      <button id="sun" class="theme-button" aria-label="Switch to dark theme">
+        <svg viewBox="0 0 48 28" aria-hidden="true">
+          <path d="M 2,-10 H 46 V 0 A 22 22 0 0 1 2,0 Z" />
+          <!-- the moon's craters: an equilateral triangle, centered under the middle -->
+          <g class="craters">
+            <circle cx="18" cy="6" r="3" />
+            <circle cx="30" cy="6" r="3" />
+            <circle cx="24" cy="16.4" r="3" />
+          </g>
+        </svg>
+      </button>
+
       <div id="user-id"></div>
 
       <div id="device-area">
