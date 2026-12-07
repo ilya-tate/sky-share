@@ -31,7 +31,7 @@
   --main-alt: var(--nord2); /* buttons */
   --text: var(--nord4);
   --border: var(--nord9);
-  --cloud: var(--nord9); /* devices and popup */
+  --cloud: var(--nord9); /* device nodes and popup */
   --cloud-hover: var(--nord10);
   --hover: var(--nord10); /* button text on hover */
   --sun: var(--nord13); /* the sun, and the bolt on hover */
@@ -254,7 +254,7 @@ main:has(#popup:not([hidden])) #devices {
   cursor: pointer;
 }
 
-.device {
+.device-node {
   display: grid;
   place-content: center;
   aspect-ratio: 1;
@@ -264,11 +264,11 @@ main:has(#popup:not([hidden])) #devices {
   cursor: pointer;
 }
 
-.device:hover {
+.device-node:hover {
   background-color: var(--cloud-hover);
 }
 
-.device p {
+.device-node p {
   margin: 0.25rem 0;
   font-weight: bold;
   color: var(--text);
@@ -397,7 +397,7 @@ main:has(#popup:not([hidden])) #devices {
   }
 
   /* All words on one line */
-  .device {
+  .device-node {
     display: flex;
     align-items: center;
     gap: 1ch;
@@ -406,7 +406,7 @@ main:has(#popup:not([hidden])) #devices {
     border-radius: 1rem;
   }
 
-  .device p {
+  .device-node p {
     font-size: 0.75rem;
   }
 
