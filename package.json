@@ -3,7 +3,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc",
-    "test": "tsc && node --test tests/"
+    "test": "tsc && node --test tests/*.test.js"
   },
   "devDependencies": {
     "typescript": "^7.0.2"
