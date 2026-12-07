@@ -1,6 +1,7 @@
 import { describe, it, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { api } from "../static/src/api.js";
+// Runs against the compiled output, so build first (`npm test` does both)
+import { api } from "../static/dist/api.js";
 
 // Fake fetch: records each request and replies with whatever the test sets up
 let requests;
@@ -24,6 +25,9 @@ const failNetwork = () =>
     throw new TypeError("fetch failed");
   });
 
+// Splits a recorded request URL into its path and query params
+const parseUrl = (url) => new URL(url, "http://localhost");
+
 beforeEach(() => {
   requests = [];
 });
@@ -33,15 +37,21 @@ afterEach(() => {
 });
 
 describe("api object", () => {
-  it("has registerUser and getUsers functions", () => {
-    assert.equal(typeof api.registerUser, "function");
-    assert.equal(typeof api.getUsers, "function");
+  it("has registerUser, getUserIds, sendPing and trySendFile functions", () => {
+    for (const name of [
+      "registerUser",
+      "getUserIds",
+      "sendPing",
+      "trySendFile",
+    ]) {
+      assert.equal(typeof api[name], "function", name);
+    }
   });
 });
 
 describe("registerUser", () => {
   it("sends one request to /register", async () => {
-    respondWith({ id: "abc123" });
+    respondWith("abc123");
 
     await api.registerUser();
 
@@ -50,7 +60,7 @@ describe("registerUser", () => {
   });
 
   it("uses GET", async () => {
-    respondWith({ id: "abc123" });
+    respondWith("abc123");
 
     await api.registerUser();
 
@@ -58,27 +68,27 @@ describe("registerUser", () => {
   });
 
   it("sends no body", async () => {
-    respondWith({ id: "abc123" });
+    respondWith("abc123");
 
     await api.registerUser();
 
     assert.equal(requests[0].options.body, undefined);
   });
 
-  it("resolves to the server's JSON", async () => {
-    respondWith({ id: "abc123" });
+  it("resolves to the new client ID", async () => {
+    respondWith("abc123");
 
-    assert.deepEqual(await api.registerUser(), { id: "abc123" });
+    assert.equal(await api.registerUser(), "abc123");
   });
 
   it("treats any 2xx status as success, like 201 Created", async () => {
-    respondWith({ id: "abc123" }, 201);
+    respondWith("abc123", 201);
 
-    assert.deepEqual(await api.registerUser(), { id: "abc123" });
+    assert.equal(await api.registerUser(), "abc123");
   });
 
   it("makes a new request on every call", async () => {
-    respondWith({ id: "abc123" });
+    respondWith("abc123");
 
     await api.registerUser();
     await api.registerUser();
@@ -131,103 +141,82 @@ describe("request errors", () => {
   });
 });
 
-describe("getUsers", () => {
-  const loc = { lat: 51.5, lon: -0.1 };
+describe("getUserIds", () => {
+  const clientList = {
+    clients: [
+      { id: "why-not-you", location: null, last_ping_time: 1 },
+      {
+        id: "get-my-free",
+        location: { latitude: 51.5, longitude: -0.1 },
+        last_ping_time: 2,
+      },
+    ],
+  };
 
-  // For tests that only check the request: ignore how the response is handled
-  const sendPing = () => api.getUsers("abc123", loc).catch(() => {});
+  it("sends one GET request to /all-clients", async () => {
+    respondWith(clientList);
 
-  it("sends one request to /ping", async () => {
-    respondWith({ status: "alive", clientList: [] });
-
-    await sendPing();
+    await api.getUserIds();
 
     assert.equal(requests.length, 1);
-    assert.equal(requests[0].url, "/ping");
+    assert.equal(requests[0].url, "/all-clients");
+    assert.equal(requests[0].options.method ?? "GET", "GET");
   });
 
-  it("uses POST", async () => {
-    respondWith({ status: "alive", clientList: [] });
+  it("resolves to just the client IDs, in the server's order", async () => {
+    respondWith(clientList);
 
-    await sendPing();
-
-    assert.equal(requests[0].options.method, "POST");
+    assert.deepEqual(await api.getUserIds(), ["why-not-you", "get-my-free"]);
   });
 
-  it("sends a JSON Content-Type header", async () => {
-    respondWith({ status: "alive", clientList: [] });
+  it("resolves to an empty list when no one is online", async () => {
+    respondWith({ clients: [] });
 
-    await sendPing();
+    assert.deepEqual(await api.getUserIds(), []);
+  });
+
+  it("rejects naming /all-clients and the status when the server errors", async () => {
+    respondWith({ detail: "nope" }, 500);
+
+    await assert.rejects(api.getUserIds(), /\/all-clients.*500/);
+  });
+});
+
+describe("sendPing", () => {
+  it("sends one GET request to /ping with the client ID as a query param", async () => {
+    respondWith({ status: "ALIVE" });
+
+    await api.sendPing("abc123");
+
+    assert.equal(requests.length, 1);
+    const url = parseUrl(requests[0].url);
+    assert.equal(url.pathname, "/ping");
+    assert.equal(url.searchParams.get("clientId"), "abc123");
+    assert.equal(requests[0].options.method ?? "GET", "GET");
+  });
+
+  it("URL-encodes the client ID", async () => {
+    respondWith({ status: "ALIVE" });
+
+    await api.sendPing("a b&c=d");
 
     assert.equal(
-      requests[0].options.headers["Content-Type"],
-      "application/json",
+      parseUrl(requests[0].url).searchParams.get("clientId"),
+      "a b&c=d",
     );
   });
 
-  it("sends exactly { id, loc } as the body, not wrapped in another object", async () => {
-    respondWith({ status: "alive", clientList: [] });
+  for (const status of ["ALIVE", "DEAD", "SEND", "RECEIVE", "REJECTED"]) {
+    it(`resolves to just the status string when the server says ${status}`, async () => {
+      respondWith({ status });
 
-    await sendPing();
-
-    assert.deepEqual(JSON.parse(requests[0].options.body), {
-      id: "abc123",
-      loc,
+      assert.equal(await api.sendPing("abc123"), status);
     });
-  });
-
-  it("resolves to the client list when the server says alive", async () => {
-    respondWith({
-      status: "alive",
-      clientList: ["why-not-you", "get-my-free"],
-    });
-
-    assert.deepEqual(await api.getUsers("abc123", loc), [
-      "why-not-you",
-      "get-my-free",
-    ]);
-  });
-
-  it("resolves to an empty list when no one else is online", async () => {
-    respondWith({ status: "alive", clientList: [] });
-
-    assert.deepEqual(await api.getUsers("abc123", loc), []);
-  });
-
-  it("rejects when the server's status isn't alive", async () => {
-    respondWith({ status: "dead", clientList: [] });
-
-    await assert.rejects(api.getUsers("abc123", loc), /alive/);
-  });
-
-  it("rejects when the response has no status at all", async () => {
-    respondWith({ clientList: [] });
-
-    await assert.rejects(api.getUsers("abc123", loc), /alive/);
-  });
+  }
 
   it("rejects naming /ping and the status when the server errors", async () => {
-    respondWith({ detail: "nope" }, 500);
+    respondWith({ detail: "nope" }, 422);
 
-    await assert.rejects(api.getUsers("abc123", loc), /\/ping.*500/);
-  });
-
-  it("rejects with fetch's own error when the network fails", async () => {
-    failNetwork();
-
-    await assert.rejects(api.getUsers("abc123", loc), {
-      name: "TypeError",
-      message: "fetch failed",
-    });
-  });
-
-  it("reports errors through the returned promise, not by throwing straight away", async () => {
-    respondWith({ status: "dead", clientList: [] });
-
-    let promise;
-    assert.doesNotThrow(() => {
-      promise = api.getUsers("abc123", loc);
-    });
-    await assert.rejects(promise);
+    await assert.rejects(api.sendPing("abc123"), /\/ping.*422/);
   });
 });
