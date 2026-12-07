@@ -81,7 +81,7 @@ async def register_endpoint() -> ClientId:
                 location=None,
                 last_ping_time=time.time()
             )
-            return ClientId(cur_id)
+            return cur_id
 
     raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
