@@ -54,7 +54,6 @@
   --border: var(--nord10);
   --cloud: var(--nord6);
   --cloud-hover: var(--nord4);
-  --header: var(--cloud);
 }
 
 body {
