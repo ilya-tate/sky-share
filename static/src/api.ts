@@ -1,40 +1,63 @@
 import { openPopup } from "./popup.js";
 
-const req = async (endpoint, options = {}) => {
+// Mirrors the response models in main.py
+export type ClientId = string;
+export type PingStatus = "ALIVE" | "DEAD" | "SEND" | "RECEIVE" | "REJECTED";
+
+interface Location {
+  latitude: number;
+  longitude: number;
+}
+
+interface Client {
+  id: ClientId;
+  location: Location | null;
+  last_ping_time: number;
+}
+
+interface ClientList {
+  clients: Client[];
+}
+
+interface PingResponse {
+  status: PingStatus;
+}
+
+const req = async <T>(endpoint: string, options: RequestInit = {}): Promise<T> => {
   const res = await fetch(endpoint, options);
   if (!res.ok) {
     throw new Error(`Req to ${endpoint} failed, ${res.status}`);
   }
-  return res.json();
+  return res.json() as Promise<T>;
 };
 
 export const api = {
-  registerUser: async () => req("/register"),
+  registerUser: (): Promise<ClientId> => req<ClientId>("/register"),
 
-  getUserIds: async () => {
-    const res = await req("/all-clients");
+  getUserIds: async (): Promise<ClientId[]> => {
+    const res = await req<ClientList>("/all-clients");
     return res.clients.map((client) => client.id);
   },
 
-  sendPing: async (clientId) => {
+  sendPing: async (clientId: ClientId): Promise<PingStatus> => {
     const param = new URLSearchParams({ clientId });
-    const res = await req(`/ping?${param}`);
+    const res = await req<PingResponse>(`/ping?${param}`);
 
     return res.status;
   },
 
-  trySendFile: async (senderId, receiverId) => {
+  trySendFile: (senderId: ClientId, receiverId: ClientId): void => {
     const params = new URLSearchParams({ senderId, receiverId });
 
     const filePicker = document.createElement("input");
     filePicker.type = "file";
 
     filePicker.onchange = async () => {
-      const file = filePicker.files[0]; // One file only
+      const file = filePicker.files?.[0]; // One file only
       if (!file) return; // File manager closed
 
       try {
-        const clientExists = await req(
+        const clientExists = await req<boolean>(
           `/client-exists?${new URLSearchParams({ clientId: receiverId })}`,
         );
 
@@ -43,7 +66,7 @@ export const api = {
           return;
         }
 
-        await req(`/try-send?${params}`);
+        await req<null>(`/try-send?${params}`);
         openPopup(
           "File sent",
           `Waiting for ${receiverId} to accept ${file.name}`,
