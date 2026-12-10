@@ -2,7 +2,7 @@
 // The puffs are picked from the device's id, so a device keeps its shape
 // every time the list is redrawn.
 
-// The cloud's box, in the 15:8 of .device in style.css
+// The cloud's box, in the 15:8 of .device-node in style.css
 const WIDTH = 150;
 const HEIGHT = 80;
 
@@ -34,7 +34,7 @@ export const drawCloud = (element: HTMLElement, id: string): void => {
   const between = (min: number, max: number): number =>
     min + random() * (max - min);
 
-  // The base, a pill along the bottom (drawn by .device::before)
+  // The base, a pill along the bottom (drawn by .device-node::before)
   const baseHeight = between(38, 46);
   const baseTop = HEIGHT - baseHeight;
   element.style.setProperty("--base", percent(baseHeight, HEIGHT));

@@ -15,6 +15,25 @@ let maxPage = 0;
 const getClientId = (): ClientId =>
   document.getElementById("user-id")?.textContent ?? "";
 
+// A clickable node for one device, labelled with its ID
+const createDeviceNode = (deviceId: ClientId): HTMLDivElement => {
+  const deviceNode = document.createElement("div");
+  deviceNode.className = "device-node";
+
+  drawCloud(deviceNode, deviceId);
+
+  const label = document.createElement("p");
+  label.textContent = deviceId;
+  deviceNode.appendChild(label);
+
+  // Pick a file to send to the clicked device
+  deviceNode.addEventListener("click", () =>
+    api.trySendFile(getClientId(), deviceId),
+  );
+
+  return deviceNode;
+};
+
 let curPage = 0;
 const cyclePage = (step: number): void => {
   maxPage = Math.max(0, Math.ceil(devices.length / MAX_DEVICES) - 1);
@@ -26,25 +45,12 @@ const cyclePage = (step: number): void => {
 
   pagesElement.textContent = `${curPage + 1} / ${maxPage + 1}`;
 
-  devicesContainer.replaceChildren();
-
+  // Swap in the nodes for this page's devices
   const firstDevice = curPage * MAX_DEVICES;
   const lastDevice = firstDevice + MAX_DEVICES;
-  for (const device of devices.slice(firstDevice, lastDevice)) {
-    const deviceDiv = document.createElement("div");
-    deviceDiv.className = "device";
-    const deviceText = document.createElement("p");
-    deviceText.textContent = device;
-    deviceDiv.appendChild(deviceText);
-    drawCloud(deviceDiv, device);
-
-    // Pick file to be sent to clicked on device
-    deviceDiv.addEventListener("click", () =>
-      api.trySendFile(getClientId(), device),
-    );
-
-    devicesContainer.appendChild(deviceDiv);
-  }
+  devicesContainer.replaceChildren(
+    ...devices.slice(firstDevice, lastDevice).map(createDeviceNode),
+  );
 };
 
 export const init = async (): Promise<void> => {
