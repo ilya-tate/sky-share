@@ -1,4 +1,5 @@
 import { api, type ClientId } from "./api.js";
+import { drawCloud } from "./cloud.js";
 
 const MAX_DEVICES = 8;
 
@@ -35,6 +36,7 @@ const cyclePage = (step: number): void => {
     const deviceText = document.createElement("p");
     deviceText.textContent = device;
     deviceDiv.appendChild(deviceText);
+    drawCloud(deviceDiv, device);
 
     // Pick file to be sent to clicked on device
     deviceDiv.addEventListener("click", () =>

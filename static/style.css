@@ -75,8 +75,9 @@ main {
 
 #devices {
   display: grid;
-  /* --columns is set in devices.js: half of MAX_DEVICES */
-  grid-template-columns: repeat(var(--columns, 4), minmax(0, 20dvh));
+  /* --columns is set in devices.js: half of MAX_DEVICES.
+     15:8 like the clouds, so a full-size cloud is as tall as its row */
+  grid-template-columns: repeat(var(--columns, 4), minmax(0, 37.5dvh));
   /* fixed rows so a short last page lines up */
   grid-template-rows: repeat(2, minmax(0, 20dvh));
   gap: var(--gap);
@@ -125,18 +126,47 @@ main:has(#popup:not([hidden])) #devices {
   cursor: pointer;
 }
 
+/* A cloud: a rounded base with puffs on top. cloud.ts adds the puffs, picked
+   from the id, and sets --base, the base's share of the height */
 .device {
+  --cloud: var(--purple);
+  position: relative;
+  isolation: isolate; /* the base and puffs go behind the text, not behind the page */
   display: grid;
   place-content: center;
-  aspect-ratio: 1;
-  padding: 1rem;
-  border-radius: 50%;
-  background-color: var(--purple);
+  align-self: center; /* when the columns shrink, so do the clouds: keep them mid-row */
+  box-sizing: border-box; /* the aspect ratio includes the padding */
+  aspect-ratio: 15 / 8; /* cloud.ts draws the puffs in this box */
+  /* % padding is of the width: moves the text down off the puffs, into the base */
+  padding: 13% 1rem 0;
+  text-align: center; /* a long id wraps */
+  pointer-events: none; /* only the cloud takes clicks, not the gaps around its puffs */
   cursor: pointer;
 }
 
 .device:hover {
-  background-color: var(--pink);
+  --cloud: var(--pink);
+}
+
+.device::before,
+.puff {
+  position: absolute;
+  z-index: -1;
+  background-color: var(--cloud);
+  pointer-events: auto;
+}
+
+/* The base: a pill along the bottom */
+.device::before {
+  content: "";
+  inset: auto 0 0;
+  height: var(--base, 50%);
+  border-radius: 999px;
+}
+
+.puff {
+  aspect-ratio: 1;
+  border-radius: 50%;
 }
 
 .device p {
@@ -251,14 +281,22 @@ main:has(#popup:not([hidden])) #devices {
     grid-template-rows: repeat(var(--columns, 4), 3rem);
   }
 
-  /* All words on one line */
+  /* Too short for a cloud: plain pills, all words on one line */
   .device {
     display: flex;
     align-items: center;
     gap: 1ch;
+    align-self: stretch;
     aspect-ratio: auto;
     padding: 0 0.5rem;
     border-radius: 1rem;
+    background-color: var(--cloud);
+    pointer-events: auto;
+  }
+
+  .device::before,
+  .puff {
+    display: none;
   }
 
   .device p {
